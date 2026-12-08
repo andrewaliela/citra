@@ -1,0 +1,16 @@
+build/
+build-host/
+.git/
+.vscode/
+.idea/
+*.swp
+*.swo
+*.DS_Store
+*.gcda
+*.gcno
+*.gcov
+coverage.*
+*.log
+_deps/
+*.o
+*.out

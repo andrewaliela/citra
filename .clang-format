@@ -1,0 +1,13 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+AllowShortFunctionsOnASingleLine: Empty
+SortIncludes: true
+SpaceAfterCStyleCast: true
+# You can change the style later to:
+# Google
+# Chromium
+# Mozilla
+# LLVM
+# Microsoft
+# WebKit

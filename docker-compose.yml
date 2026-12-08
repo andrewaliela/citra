@@ -1,0 +1,9 @@
+name: citra-os-development-website
+
+services:
+  app:
+    build: .
+    container_name: citra-os-development-app
+    volumes:
+      - .:/workspace
+    working_dir: /workspace

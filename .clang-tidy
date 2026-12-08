@@ -1,0 +1,16 @@
+Checks: >
+  clang-analyzer-*,
+  performance-*,
+  readability-*,
+  modernize-*,
+  bugprone-*,
+  portability-*,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-owning-memory
+  - readability-named-parameter
+  - readability-identifier-length
+WarningsAsErrors: ""
+HeaderFilterRegex: ".*"
+FormatStyle: none
+AnalyzeTemporaryDtors: false
