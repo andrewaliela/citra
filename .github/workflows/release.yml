@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download i686-elf toolchain
+        run: |
+          mkdir -p .toolchain
+          curl -fL --retry 3 -o .toolchain/i686-elf-tools-linux.zip \
+            https://github.com/lordmilko/i686-elf-tools/releases/download/13.2.0/i686-elf-tools-linux.zip
+
+      - name: Build ISO
+        run: |
+          docker compose build
+          docker compose run --rm app sh -c 'rm -rf build && cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=toolchain-i686-elf.cmake && make -C build'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: citra-os-${{ github.ref_name }}
+          path: build/citra.iso
+          retention-days: 30
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/citra.iso
+          generate_release_notes: true
