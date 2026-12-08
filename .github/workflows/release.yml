@@ -27,7 +27,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: citra-os-${{ github.ref_name }}
+          name: citra-${{ github.ref_name }}
           path: build/citra.iso
           retention-days: 30
 
