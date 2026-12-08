@@ -1,4 +1,4 @@
-![Release](https://github.com/andrewaliela/citra-os/actions/workflows/release.yml/badge.svg)
+![Release](https://github.com/andrewaliela/citra/actions/workflows/release.yml/badge.svg)
 
 # CitraOS
 
@@ -88,7 +88,7 @@ Docker image so the host needs only Docker and, for running, QEMU.
 ## Build it
 
 ```bash
-git clone https://github.com/andrewaliela/citra-os.git
+git clone https://github.com/andrewaliela/citra.git
 cd citra-os
 
 # The Dockerfile expects the prebuilt cross-compiler archive in .toolchain/
