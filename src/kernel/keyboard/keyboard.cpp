@@ -44,12 +44,6 @@ static bool keyboard_has_data() {
     return (inb(KB_STATUS_PORT) & 0x01) != 0;
 }
 
-// static uint8_t read_scan_code() {
-//     while (!keyboard_has_data()) {
-//     }
-//     return inb(KB_DATA_PORT);
-// }
-
 void init() {
     shiftPressed = false;
 }
@@ -194,15 +188,10 @@ void readLine(char *buffer, int maxLen) {
 }
 
 extern "C" void keyboard_irq_handler() {
-    uint8_t sc = inb(0x60);
+    // Read the scan code and queue it. getChar() translates it on the kernel
+    // stack, outside the interrupt handler.
+    uint8_t sc = inb(KB_DATA_PORT);
     push_scancode(sc);
-
-    static const int BUF_SIZE = 64;
-    static char buffer[BUF_SIZE];
-    static int head = 0;
-
-    buffer[head] = sc;
-    head = (head + 1) % BUF_SIZE;
 }
 
 } // namespace Keyboard

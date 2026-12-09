@@ -2,6 +2,9 @@
 
 namespace Memory {
 
+// Fixed-size block allocator: a 64 KiB pool split into 1,024 blocks of 64
+// bytes. Any request up to 64 bytes consumes exactly one block; larger
+// requests fail. There is no coalescing because every allocation is one block.
 static const int POOL_SIZE = 65536;
 static const int BLOCK_SIZE = 64;
 static const int NUM_BLOCKS = POOL_SIZE / BLOCK_SIZE;
@@ -51,14 +54,20 @@ void free(void *ptr) {
         return;
     }
 
-    char *charPtr = static_cast<char *>(ptr);
-    int blockIndex = (charPtr - pool) / BLOCK_SIZE;
+    // Compare integer addresses instead of subtracting unrelated pointers.
+    uintptr_t address = reinterpret_cast<uintptr_t>(ptr);
+    uintptr_t base = reinterpret_cast<uintptr_t>(pool);
 
-    if (blockIndex < 0 || blockIndex >= NUM_BLOCKS) {
+    if (address < base || address >= base + POOL_SIZE) {
         return;
     }
 
-    blockUsed[blockIndex] = false;
+    uintptr_t offset = address - base;
+    if ((offset % BLOCK_SIZE) != 0) {
+        return;
+    }
+
+    blockUsed[offset / BLOCK_SIZE] = false;
 }
 
 void getInfo(int &totalBytes, int &usedBytes, int &freeBlocks, int &usedBlocks) {

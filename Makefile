@@ -1,8 +1,8 @@
-.PHONY: help build test configure configure-host format format-check lint clean run run-headless run-debug ci toolchain
+.PHONY: help build test configure configure-host format format-check lint clean run run-headless run-debug ci smoke toolchain docker-shell
 
 # ---------------------------------------------------------------
-# CitraOS Makefile — Dockerized build/test/ISO pipeline
-# NEVER execute the host-mutating up/up2/up3 targets or push.
+# CitraOS Makefile - Dockerized build/test/ISO pipeline
+# Never run host-mutating USB writes or push without authorization.
 # ---------------------------------------------------------------
 
 help: ## Show this help
@@ -13,7 +13,8 @@ help: ## Show this help
 	@echo "  make build          Build bootable ISO image"
 	@echo "  make configure-host Configure CMake (host native for tests)"
 	@echo "  make test           Run host unit tests (GoogleTest)"
-	@echo "  make ci             Run all quality gates (format-check, lint, test, build)"
+	@echo "  make smoke          Boot the ISO in QEMU and assert the shell is reached"
+	@echo "  make ci             Run all quality gates (format-check, lint, test, build, smoke)"
 	@echo ""
 	@echo "Quality targets (run inside Docker):"
 	@echo "  make format         Format source code (clang-format)"
@@ -49,16 +50,19 @@ test: configure-host ## Run host unit tests (GoogleTest)
 	docker compose run --rm app sh -c 'make -C build-host && cd build-host && ctest --output-on-failure'
 
 format: ## Format all source files (clang-format)
-	docker compose run --rm app sh -c 'find src -name "*.cpp" -o -name "*.h" | xargs clang-format -i'
+	docker compose run --rm app sh -c 'find src tests \( -name "*.cpp" -o -name "*.h" \) | xargs clang-format -i'
 
 format-check: ## Check formatting without modifying files
-	docker compose run --rm app sh -c 'find src -name "*.cpp" -o -name "*.h" | xargs clang-format --dry-run --Werror'
+	docker compose run --rm app sh -c 'find src tests \( -name "*.cpp" -o -name "*.h" \) | xargs clang-format --dry-run --Werror'
 
 lint: configure-host ## Run static analysis (clang-tidy)
 	docker compose run --rm app sh -c 'find src -name "*.cpp" -o -name "*.h" | xargs clang-tidy -p build-host --quiet'
 
 clean: ## Remove build directories
 	docker compose run --rm app rm -rf build build-host
+
+smoke: build ## Boot the ISO in QEMU and assert the shell is reached
+	docker compose run --rm app sh scripts/qemu-smoke.sh build/citra.iso
 
 run: ## Run ISO in QEMU (GUI, host only)
 	qemu-system-i386 -cdrom build/citra.iso
@@ -70,4 +74,5 @@ run-debug: ## Run ISO in QEMU (debug traces: interrupts + cpu resets, host only)
 	qemu-system-i386 -cdrom build/citra.iso -serial stdio -no-reboot -d int,cpu_reset
 
 ci: format-check lint test build ## Run all CI quality gates
+	docker compose run --rm app sh scripts/qemu-smoke.sh build/citra.iso
 	@echo "All CI checks passed"

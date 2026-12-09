@@ -1,0 +1,51 @@
+name: CI
+
+# Every push and pull request builds the kernel, runs the host tests and boots
+# the ISO under QEMU. The workflow only needs read access to the repository.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-test:
+    name: Build, test and boot
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download i686-elf toolchain
+        run: |
+          mkdir -p .toolchain
+          curl -fL --retry 3 -o .toolchain/i686-elf-tools-linux.zip \
+            https://github.com/lordmilko/i686-elf-tools/releases/download/13.2.0/i686-elf-tools-linux.zip
+
+      - name: Build the container image
+        run: docker compose build
+
+      - name: Host unit tests
+        run: |
+          docker compose run --rm app sh -c \
+            'rm -rf build-host && cmake -S . -B build-host && make -C build-host && cd build-host && ctest --output-on-failure'
+
+      - name: Build the ISO
+        run: |
+          docker compose run --rm app sh -c \
+            'rm -rf build && cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=toolchain-i686-elf.cmake && make -C build'
+
+      - name: QEMU boot smoke test
+        run: docker compose run --rm app sh scripts/qemu-smoke.sh build/citra.iso
+
+      - name: Show artifact sizes
+        run: ls -l build/citra.bin build/citra.iso
