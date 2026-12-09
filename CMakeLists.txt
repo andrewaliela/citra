@@ -46,10 +46,17 @@ endif()
 # -------------------------
 # Source files
 # -------------------------
-set(ASM_SOURCES boot/boot.asm kernel/interrupt/isr.asm kernel/interrupt/isr_keyboard.asm)
+set(ASM_SOURCES
+    boot/boot.asm
+    kernel/gdt/gdt.asm
+    kernel/interrupt/isr.asm
+    kernel/interrupt/isr_exceptions.asm
+    kernel/interrupt/isr_keyboard.asm
+)
 
 set(CXX_SOURCES
     kernel/filesystem/filesystem.cpp
+    kernel/interrupt/exception.cpp
     kernel/interrupt/idt.cpp
     kernel/interrupt/irq.cpp
     kernel/keyboard/keyboard.cpp
@@ -173,10 +180,12 @@ if(NOT CMAKE_CROSSCOMPILING)
     FetchContent_MakeAvailable(googletest)
 
     add_executable(tests
-        tests/test_main.cpp
-        tests/test_math.cpp
-        tests/test_utils.cpp
+        tests/test_memory.cpp
+        tests/test_filesystem.cpp
+        src/kernel/memory/memory.cpp
+        src/kernel/filesystem/filesystem.cpp
     )
+    target_include_directories(tests PRIVATE ${CMAKE_SOURCE_DIR}/src/kernel)
     target_link_libraries(tests PRIVATE GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(tests)

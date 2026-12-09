@@ -20,6 +20,7 @@ RUN apt-get update && apt-get install -y \
     g++ \
     python3 \
     unzip \
+    qemu-system-x86 \
     && rm -rf /var/lib/apt/lists/*
 
 # Install prebuilt i686-elf cross-compiler toolchain

@@ -118,9 +118,9 @@ static void cmd_help(const char *args) {
     Screen::print("  echo       - Print text\n");
     Screen::print("  meminfo    - Show memory stats\n");
     Screen::print("  memtest    - Test memory\n");
-    Screen::print("  ps         - List all tasks\n");
-    Screen::print("  kill <id>  - Terminate a task\n");
-    Screen::print("  fsinfo     - Show memory stats\n");
+    Screen::print("  ps         - List registered callbacks\n");
+    Screen::print("  kill <id>  - Unregister a callback\n");
+    Screen::print("  fsinfo     - Show filesystem stats\n");
     Screen::print("  ls         - List files\n");
     Screen::print("  cat        - Display file\n");
     Screen::print("  touch      - Create empty file\n");
@@ -217,16 +217,16 @@ void cmd_ps(const char *args) {
 
     if (count == 0) {
         Screen::setColor(Screen::LIGHT_CYAN, Screen::BLACK);
-        Screen::print("\nNo tasks running.\n\n");
+        Screen::print("\nNo callbacks registered.\n\n");
         return;
     }
 
     Screen::setColor(Screen::LIGHT_CYAN, Screen::BLACK);
-    Screen::print("\nTask List:\n==========\n");
+    Screen::print("\nCallback Registry:\n==================\n");
 
     Screen::setColor(Screen::LIGHT_CYAN, Screen::BLACK);
     Screen::print("  PID  STATE       NAME\n");
-    Screen::print("  ───  ──────────  ────────────────\n");
+    Screen::print("  ---  ----------  ----------------\n");
 
     char buf[32];
     for (int i = 0; i < count; i++) {

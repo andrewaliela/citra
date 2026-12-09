@@ -7,6 +7,8 @@
 #include "../task/task.h"
 #include "commands.cpp"
 
+extern void serial_writestring(const char *str);
+
 namespace Shell {
 
 static int my_strcmp(const char *s1, const char *s2) {
@@ -101,6 +103,9 @@ void run() {
     Screen::setColor(Screen::WHITE, Screen::BLACK);
     Screen::print("Type 'help' for available commands\n\n");
 
+    // Serial marker for the QEMU smoke test. The prompt itself is VGA-only.
+    serial_writestring("[CitraOS] shell ready\n");
+
     char input[256];
     char command[64];
     char args[192];
@@ -136,7 +141,7 @@ void run() {
             Screen::print("Type 'help' for available commands\n");
         }
 
-        Task::yield();
+        Task::dispatch();
     }
 }
 

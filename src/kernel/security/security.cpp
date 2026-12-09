@@ -7,6 +7,7 @@ namespace Security {
 
 static int scanCycleNumber = 0;
 static bool monitorActive = false;
+static int monitorPid = -1;
 static bool autoBlockEnabled = true;
 
 static const int MAX_RECENT_THREATS = 3;
@@ -211,6 +212,10 @@ static int searchPattern(const unsigned char *data, int dataLen, const unsigned 
 }
 
 static void monitorTask() {
+    if (!monitorActive) {
+        return;
+    }
+
     scanCycleNumber++;
 
     FileSystem::FileInfo files[64];
@@ -263,6 +268,8 @@ void init() {
     }
 
     engineActive = false;
+    monitorActive = false;
+    monitorPid = -1;
     initQuarantine();
 }
 
@@ -419,15 +426,22 @@ bool startMonitor() {
         return false;
     }
 
-    monitorActive = true;
-
     int pid = Task::create("security_monitor", monitorTask);
+    if (pid <= 0) {
+        return false;
+    }
 
-    return (pid > 0);
+    monitorPid = pid;
+    monitorActive = true;
+    return true;
 }
 
 void stopMonitor() {
     monitorActive = false;
+    if (monitorPid > 0) {
+        Task::kill(monitorPid);
+        monitorPid = -1;
+    }
 }
 
 bool isMonitorActive() {

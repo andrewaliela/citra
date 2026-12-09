@@ -14,7 +14,7 @@ struct TaskEntry {
 static TaskEntry tasks[MAX_TASKS];
 static int nextPid = 1;
 static int currentTaskIndex = -1;
-static bool scheduling = false;
+static bool dispatching = false;
 
 static char *my_strncpy(char *dest, const char *src, size_t n) {
     size_t i;
@@ -34,6 +34,7 @@ void init() {
     }
     nextPid = 1;
     currentTaskIndex = -1;
+    dispatching = false;
 }
 
 static int findEmptySlot() {
@@ -68,48 +69,34 @@ bool kill(int pid) {
     return false;
 }
 
-void yield() {
-    schedule();
-}
+int dispatch() {
+    if (dispatching)
+        return 0;
 
-static int findNextTask() {
-    if (MAX_TASKS == 0)
-        return -1;
+    dispatching = true;
+    int ran = 0;
 
-    int start = (currentTaskIndex + 1) % MAX_TASKS;
     for (int i = 0; i < MAX_TASKS; i++) {
-        int idx = (start + i) % MAX_TASKS;
-        if (tasks[idx].state == READY || tasks[idx].state == RUNNING)
-            return idx;
-    }
-    return -1;
-}
+        if (tasks[i].state != READY)
+            continue;
 
-void schedule() {
-    if (scheduling)
-        return;
+        currentTaskIndex = i;
+        tasks[i].state = RUNNING;
 
-    scheduling = true;
+        if (tasks[i].func != nullptr) {
+            tasks[i].func();
+        }
 
-    int nextIndex = findNextTask();
-    if (nextIndex == -1) {
-        scheduling = false;
-        return;
+        // A callback may have killed itself. Do not revive it.
+        if (tasks[i].state == RUNNING) {
+            tasks[i].state = READY;
+        }
+        ran++;
     }
 
-    currentTaskIndex = nextIndex;
-    tasks[nextIndex].state = RUNNING;
-
-    if (tasks[nextIndex].func != nullptr) {
-
-        tasks[nextIndex].func();
-    }
-
-    if (tasks[nextIndex].state == RUNNING) {
-        tasks[nextIndex].state = READY;
-    }
-
-    scheduling = false;
+    currentTaskIndex = -1;
+    dispatching = false;
+    return ran;
 }
 
 bool getTaskInfo(int pid, TaskInfo &info) {
