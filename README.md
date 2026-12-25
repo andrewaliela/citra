@@ -150,7 +150,7 @@ Other targets:
 ```bash
 make configure       # re-run CMake for the cross build
 make configure-host  # configure the native build for tests
-make test            # build and run the 19 host unit tests
+make test            # build and run the 24 host unit tests
 make smoke           # boot the ISO in QEMU and assert the shell marker
 make format          # clang-format sources and tests
 make format-check    # clang-format dry run
