@@ -182,10 +182,14 @@ if(NOT CMAKE_CROSSCOMPILING)
     add_executable(tests
         tests/test_memory.cpp
         tests/test_filesystem.cpp
+        tests/test_task.cpp
+        tests/test_security_scan.cpp
         src/kernel/memory/memory.cpp
         src/kernel/filesystem/filesystem.cpp
+        src/kernel/task/task.cpp
     )
     target_include_directories(tests PRIVATE ${CMAKE_SOURCE_DIR}/src/kernel)
+    target_include_directories(tests PRIVATE ${CMAKE_SOURCE_DIR}/src/kernel/security)
     target_link_libraries(tests PRIVATE GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(tests)

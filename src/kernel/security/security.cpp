@@ -2,6 +2,7 @@
 #include "../filesystem/filesystem.h"
 #include "../screen/screen.h"
 #include "../task/task.h"
+#include "security_scan.h"
 
 namespace Security {
 
@@ -148,32 +149,6 @@ int getRecentThreats(ThreatRecord *buffer, int maxCount) {
     return count;
 }
 
-static int hexCharToInt(char c) {
-    if (c >= '0' && c <= '9')
-        return c - '0';
-    if (c >= 'A' && c <= 'F')
-        return c - 'A' + 10;
-    if (c >= 'a' && c <= 'f')
-        return c - 'a' + 10;
-    return -1;
-}
-
-static int parseHexPattern(const char *hexStr, unsigned char *bytes, int maxBytes) {
-    int len = 0;
-    while (*hexStr && len < maxBytes) {
-        int high = hexCharToInt(*hexStr++);
-        if (high < 0)
-            break;
-
-        int low = hexCharToInt(*hexStr++);
-        if (low < 0)
-            break;
-
-        bytes[len++] = (high << 4) | low;
-    }
-    return len;
-}
-
 static Severity parseSeverity(const char *str) {
     if (my_strcmp(str, "low") == 0)
         return SEVERITY_LOW;
@@ -191,24 +166,6 @@ static size_t my_strlen(const char *str) {
     while (str[len])
         len++;
     return len;
-}
-
-static int searchPattern(const unsigned char *data, int dataLen, const unsigned char *pattern, int patternLen) {
-    if (patternLen > dataLen)
-        return -1;
-
-    for (int i = 0; i <= dataLen - patternLen; i++) {
-        bool match = true;
-        for (int j = 0; j < patternLen; j++) {
-            if (data[i + j] != pattern[j]) {
-                match = false;
-                break;
-            }
-        }
-        if (match)
-            return i;
-    }
-    return -1;
 }
 
 static void monitorTask() {
@@ -333,10 +290,14 @@ bool loadSignatures(const char *filename) {
                 hexPattern[hexLen] = '\0';
 
                 signatures[signatureCount].patternLength =
-                    parseHexPattern(hexPattern, signatures[signatureCount].pattern, 32);
+                    SecurityScan::parseHexPattern(hexPattern, signatures[signatureCount].pattern, 32);
 
                 signatures[signatureCount].severity = parseSeverity(line + pipe2 + 1);
 
+                if (signatures[signatureCount].patternLength <= 0) {
+                    lineStart = i + 1;
+                    continue;
+                }
                 signatures[signatureCount].active = true;
                 signatureCount++;
             }
@@ -376,7 +337,7 @@ ScanResult scanFile(const char *filename) {
             continue;
 
         int offset =
-            searchPattern((unsigned char *) fileData, fileSize, signatures[i].pattern, signatures[i].patternLength);
+            SecurityScan::searchPattern((unsigned char *) fileData, fileSize, signatures[i].pattern, signatures[i].patternLength);
 
         if (offset >= 0) {
 
@@ -419,7 +380,11 @@ bool isActive() {
 
 bool startMonitor() {
     if (monitorActive) {
-        return false;
+        Task::TaskInfo info{};
+        if (monitorPid > 0 && Task::getTaskInfo(monitorPid, info))
+            return false;
+        monitorActive = false;
+        monitorPid = -1;
     }
 
     if (!engineActive) {
@@ -445,7 +410,21 @@ void stopMonitor() {
 }
 
 bool isMonitorActive() {
+    if (monitorActive && monitorPid > 0) {
+        Task::TaskInfo info{};
+        if (!Task::getTaskInfo(monitorPid, info)) {
+            monitorActive = false;
+            monitorPid = -1;
+        }
+    }
     return monitorActive;
+}
+
+void notifyTaskKilled(int pid) {
+    if (monitorPid == pid) {
+        monitorActive = false;
+        monitorPid = -1;
+    }
 }
 
 bool quarantine(const char *filename) {

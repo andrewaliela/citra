@@ -60,6 +60,9 @@ bool startMonitor();
 void stopMonitor();
 bool isMonitorActive();
 
+// Keep monitor state in sync when its callback is killed from the shell.
+void notifyTaskKilled(int pid);
+
 bool quarantine(const char *filename);
 bool isQuarantined(const char *filename);
 int listQuarantine(char quarantineFiles[][32], int maxFiles);

@@ -157,9 +157,14 @@ static void cmd_meminfo(const char *args) {
     Screen::setColor(Screen::WHITE, Screen::BLACK);
     Screen::print("  Total:       64 KB\n");
     Screen::print("  Used blocks: ");
-    Screen::print("(dynamic)\n");
+    printInt(usedBlocks);
+    Screen::print("\n");
     Screen::print("  Free blocks: ");
-    Screen::print("(dynamic)\n\n");
+    printInt(freeBlocks);
+    Screen::print("\n");
+    Screen::print("  Used bytes:  ");
+    printInt(used);
+    Screen::print("\n\n");
 }
 
 void cmd_memtest(const char *args) {
@@ -303,6 +308,7 @@ void cmd_kill(const char *args) {
     }
 
     if (Task::kill(pid)) {
+        Security::notifyTaskKilled(pid);
         Screen::setColor(Screen::GREEN, Screen::BLACK);
         Screen::print("\nTask ");
         printInt(pid);
@@ -384,10 +390,10 @@ static void cmd_cat(const char *args) {
         return;
     }
 
-    char buffer[4096];
+    char buffer[FileSystem::MAX_FILE_SIZE + 1];
     int size;
 
-    if (FileSystem::read(args, buffer, sizeof(buffer), size)) {
+    if (FileSystem::read(args, buffer, FileSystem::MAX_FILE_SIZE, size)) {
         buffer[size] = '\0';
         Screen::setColor(Screen::WHITE, Screen::BLACK);
         Screen::print("\n");

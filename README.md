@@ -27,7 +27,7 @@ work written for this project. The build does not vendor another kernel. It
 stands on GRUB and the Multiboot specification for boot, and on a standard
 `i686-elf` cross compiler toolchain, NASM and CMake for the build.
 
-It is small: **3,166 lines across 29 files in `src/`** (C++, headers, NASM and
+It is small: **3,205 lines across 30 files in `src/`** (C++, headers, NASM and
 the linker script), with no third-party runtime code in the kernel.
 
 ## Architecture
@@ -50,7 +50,7 @@ GRUB (Multiboot)
 | `src/kernel/memory/` | 64 KB heap, bitmap of 1,024 blocks of 64 bytes |
 | `src/kernel/task/` | Callback registry, 16 slots, dispatch after each shell command |
 | `src/kernel/filesystem/` | Flat in-memory table: 64 files, 32-char names, 4 KB max |
-| `src/kernel/security/` | Signature loader, byte-pattern scanner, quarantine, monitor callback |
+| `src/kernel/security/` | Signature loader, byte-pattern scanner (`security_scan.h`), quarantine, monitor callback |
 | `src/kernel/shell/` | Line input, dispatch and 15 built-in commands |
 
 ### Descriptor tables
@@ -255,35 +255,15 @@ exercise the real allocator and filesystem sources:
 make test
 ```
 
-Summary of the recorded run on 2026-12-09 (per-test timings omitted):
-
-```
-1/19  MemoryTest.InitReportsWholePool ........................ Passed
-2/19  MemoryTest.AllocationsAreDistinctAndAligned ............ Passed
-3/19  MemoryTest.RejectsOversizedRequest ..................... Passed
-4/19  MemoryTest.ExhaustsPoolThenFails ....................... Passed
-5/19  MemoryTest.FreeReturnsBlockToLowestFit ................. Passed
-6/19  MemoryTest.FreeIgnoresNullForeignAndInteriorPointers ... Passed
-7/19  MemoryTest.DoubleFreeIsIdempotent ...................... Passed
-8/19  FileSystemTest.InitLeavesFilesystemEmpty ............... Passed
-9/19  FileSystemTest.CreateReadAndInspectFile ................ Passed
-10/19 FileSystemTest.DuplicateNameRejected ................... Passed
-11/19 FileSystemTest.InvalidNamesRejected .................... Passed
-12/19 FileSystemTest.OversizedFileRejected ................... Passed
-13/19 FileSystemTest.ReadTruncatesToBuffer ................... Passed
-14/19 FileSystemTest.ReadMissingFileFails .................... Passed
-15/19 FileSystemTest.RemoveDeletesFile ....................... Passed
-16/19 FileSystemTest.ListFilesReturnsEveryEntry .............. Passed
-17/19 FileSystemTest.TableIsFullAtSixtyFourFiles ............. Passed
-18/19 FileSystemTest.StatsTrackUsedSpace ..................... Passed
-19/19 FileSystemTest.EmptyFileCanBeCreatedAndRead ............ Passed
-
-100% tests passed, 0 tests failed out of 19
-```
-
-The tests do not cover the GDT, IDT, interrupt stubs, screen or scanner. The
-QEMU smoke test covers boot and the shell marker; the GDT and IDT are exercised
-by every boot.
+Host tests cover the allocator, filesystem, callback task registry and the pure
+scanner helpers (24 tests across `tests/test_memory.cpp`,
+`tests/test_filesystem.cpp`, `tests/test_task.cpp` and
+`tests/test_security_scan.cpp`). Scanner tests cover valid matches, malformed
+or empty hex patterns, and patterns longer than the file. The QEMU smoke test
+covers boot and the shell marker; the GDT and IDT are exercised by every boot.
+The kernel shell fixes are: `meminfo` prints live block counts instead of
+"(dynamic)", `cat` can print a maximum-size 4,096-byte file without overflow,
+and invalid signatures are skipped instead of matching every file.
 
 ## Known limitations
 
@@ -303,9 +283,9 @@ by every boot.
   sandbox or real detection quality; the signature set is four examples.
 - **Partial IDT.** Gates 0-33 are populated; gates 34-255 are not present.
 - **No recorded hardware validation.** QEMU only.
-- **Limited tests.** 19 host tests cover the allocator and filesystem; a QEMU
-  smoke test covers boot to the shell. The GDT, IDT, interrupt stubs, screen
-  and scanner have no unit tests.
+- **Limited tests.** Host tests cover the allocator, filesystem, task registry
+  and pure scanner helpers; a QEMU smoke test covers boot to the shell. The GDT,
+  IDT, interrupt stubs, screen and live shell integration have no unit tests.
 
 ## Roadmap
 
@@ -324,8 +304,8 @@ Ordered by usefulness, not promised dates:
 
 This repository is a curated public snapshot. The project's earlier private
 history and working notes are retained in a private archive and are not part of
-the public commit graph. See [HISTORY.md](HISTORY.md) for what the snapshot
-contains and what it does not claim.
+the public commit graph. The public graph was rewritten once on 2026-12-25 to
+use the canonical author identity `Andrew Aliela <andrew@andrewaliela.com>`.
 
 ## License
 
