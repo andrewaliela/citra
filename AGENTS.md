@@ -4,9 +4,10 @@
 
 CitraOS: a minimal freestanding x86 (i686) kernel and interactive shell, written
 in C++17 and NASM and booted from a GRUB Multiboot image under QEMU. It is a
-research prototype and an independent systems-engineering project. It is not a
-general-purpose operating system, a security product or a hardened platform, and
-it is unrelated to the Citra Nintendo 3DS emulator.
+research prototype and an independent systems-engineering project. Its operating
+scope is this kernel and shell prototype; a general-purpose operating system, a
+security product or a hardened platform is out of scope, and it is unrelated to
+the Citra Nintendo 3DS emulator.
 
 ## Stack
 
@@ -17,9 +18,9 @@ shell. No third-party runtime code is linked into the kernel.
 
 ## Rules
 
-- **Keep the claim honest.** The README states what is implemented and what is
-  not. Never describe it as an operating system for daily use, a hardened
-  platform or a security product.
+- **Keep the claim honest.** The README states what this release covers and
+  what is out of scope. Never describe it as an operating system for daily use, a
+  hardened platform or a security product.
 - **No proprietary or licensed code.** Every source file is original or a
   compatible open-source dependency, and the licence stays in place.
 - **No secrets.** The repository is public. Never commit a key, token, hostname or

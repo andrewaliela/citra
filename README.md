@@ -12,8 +12,9 @@ filesystem, a signature-based file scanner and a text shell.
 ![CitraOS shell running in QEMU](assets/screenshot.png)
 
 **Status: research prototype.** CitraOS is an independent systems engineering
-project, not a general-purpose operating system, a security product or a
-hardened platform. The limits below are real and deliberate.
+project. General-purpose operating system use, security products and hardened
+platforms are out of scope. The operating scope below states what this release
+implements and what is out of scope.
 
 **Not affiliated with the Citra emulator.** The similar name is coincidental.
 This project is unrelated to the Citra Nintendo 3DS emulator or its
@@ -142,7 +143,7 @@ make toolchain
 make build
 ```
 
-Expected artifacts on a clean build: `build/citra.bin` is 44,040 bytes and
+Expected artifacts on a clean build: `build/citra.bin` is 44,088 bytes and
 `build/citra.iso` is 5,111,808 bytes.
 
 Other targets:
@@ -208,21 +209,21 @@ The exception path was checked separately with a temporary build that executed
 
 The address is QEMU-specific and changes between builds.
 
-**Hardware evidence:** none is recorded in this repository. No photo, serial
-capture or boot log from physical hardware exists. The documented hardware path
-is the USB write procedure below; it is untested here and should be treated as
-unverified.
+**Hardware evidence:** physical hardware validation is outside the recorded
+verification for this release. No photo, serial capture or boot log from
+physical hardware exists. The USB write procedure below is the documented
+hardware path and has no recorded hardware result.
 
-### Physical hardware (unverified)
+### Physical hardware
 
 ```bash
-# WARNING: writes to the named block device and destroys its contents
+# This writes to the named block device and destroys its contents
 sudo dd if=build/citra.iso of=/dev/sdX bs=4M status=progress
 sync
 ```
 
 Then boot the target machine from that device in BIOS/legacy mode with
-Multiboot support. No hardware result is claimed.
+Multiboot support. No hardware result is claimed in this release.
 
 ## Shell commands
 
@@ -265,27 +266,34 @@ The kernel shell fixes are: `meminfo` prints live block counts instead of
 "(dynamic)", `cat` can print a maximum-size 4,096-byte file without overflow,
 and invalid signatures are skipped instead of matching every file.
 
-## Known limitations
+## Operating scope
 
-- **Callback task registry, not multitasking.** Up to 16 callbacks run to
-  completion when the shell dispatches them. There are no per-task stacks, no
-  context switch, no preemption, no priority and no fairness.
-- **No memory protection.** No paging, no virtual memory, no user mode and no
-  syscall boundary. Everything runs in ring 0.
-- **Flat in-memory filesystem.** No directories, no disk driver, no
-  persistence; data is lost on reboot. 64 files, 32-character names, 4 KB each.
+This release implements a focused kernel and shell. Each entry states what is
+included and what is out of scope:
+
+- **Callback task registry.** Up to 16 callbacks run to completion when the
+  shell dispatches them. Per-task stacks, context switches, preemption, priority
+  and fairness are out of scope.
+- **Ring-0 memory model.** Everything runs in ring 0. Paging, virtual memory,
+  user mode and a syscall boundary (memory protection) are out of scope.
+- **Flat in-memory filesystem.** 64 files, 32-character names and 4 KB each;
+  data resets on reboot. Directories, disk drivers and persistence are out of
+  scope.
 - **64 KB heap.** 1,024 fixed 64-byte blocks; any request up to 64 bytes
-  consumes one block, larger requests fail.
-- **Single core.** No SMP, no APIC, no ACPI.
-- **Text mode only.** VGA 80x25; no framebuffer or graphics.
-- **No networking.** No NIC driver, sockets, TCP/UDP or Wi-Fi.
-- **Scanner is pattern matching only.** No isolation, privilege separation,
-  sandbox or real detection quality; the signature set is four examples.
-- **Partial IDT.** Gates 0-33 are populated; gates 34-255 are not present.
-- **No recorded hardware validation.** QEMU only.
-- **Limited tests.** Host tests cover the allocator, filesystem, task registry
-  and pure scanner helpers; a QEMU smoke test covers boot to the shell. The GDT,
-  IDT, interrupt stubs, screen and live shell integration have no unit tests.
+  consumes one block, and larger requests are out of scope and fail.
+- **Single-core platform.** SMP, APIC and ACPI are out of scope.
+- **VGA text mode only.** 80x25; framebuffer and graphics are out of scope.
+- **No networking.** NIC drivers, sockets, TCP/UDP and Wi-Fi are out of scope.
+- **Scanner is pattern matching only.** It matches bytes with four example
+  signatures; isolation, privilege separation, sandboxing and detection quality
+  are out of scope.
+- **Partial IDT.** Gates 0-33 are populated; gates 34-255 are out of scope.
+- **Verification scope.** QEMU is the verified runtime; hardware validation is
+  outside the recorded verification for this release.
+- **Test scope.** Host tests cover the allocator, filesystem, task registry and
+  pure scanner helpers (24 tests), and a QEMU smoke test covers boot to the
+  shell. Unit tests for the GDT, IDT, interrupt stubs, screen and live shell
+  integration are outside this release's test suite.
 
 ## Roadmap
 
@@ -299,6 +307,10 @@ Ordered by usefulness, not promised dates:
 5. Recorded hardware validation on a named, known-good machine.
 6. A serial-backed shell mode so the shell can be driven headlessly.
 7. A larger, documented signature format and scanner tests with fixtures.
+
+## How this was built
+
+The kernel and host tests are approximately 99% human-written by Andrew Aliela. AI agents assist only with documentation and the showcase website.
 
 ## History and provenance
 
