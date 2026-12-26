@@ -9,7 +9,9 @@ static const int POOL_SIZE = 65536;
 static const int BLOCK_SIZE = 64;
 static const int NUM_BLOCKS = POOL_SIZE / BLOCK_SIZE;
 
-static char pool[POOL_SIZE];
+// The pool must start on a block boundary so every returned pointer is
+// 64-byte aligned regardless of how the linker lays out the BSS.
+alignas(BLOCK_SIZE) static char pool[POOL_SIZE];
 static bool blockUsed[NUM_BLOCKS];
 
 static void *my_memset(void *ptr, int value, size_t num) {
