@@ -31,8 +31,3 @@ jobs:
           path: build/citra.iso
           retention-days: 30
 
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build/citra.iso
-          generate_release_notes: true
